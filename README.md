@@ -30,6 +30,8 @@ plain isotropic XDoG, which is what the effect would be without the idea in
 it. That comparison ships as a preset, so you can check the claim in one
 click rather than taking my word for it.
 
+The [project page](https://stoatworks-labs.com/software/nib/) has the downloads and the video.
+
 ![Three test shapes as ink on paper: concentric rings, a hatched panel and a circle](docs/thumb.png)
 
 <sub>Three test shapes as ink on paper (concentric rings, a hatched panel and a circle), rendered by the plugin's own offline harness (`nibtest`) rather than captured from Resolume.</sub>
