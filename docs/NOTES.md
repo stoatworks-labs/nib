@@ -58,7 +58,12 @@ Related: [ofx ports](https://github.com/stoatworks-labs/fleet-notes/blob/main/no
 ## 2026-11-28: v0.1.6, first time in Resolume
 
 - **Loaded in Arena 7.29** on the Mac through REST, and in Arena 7.27.1 on
-  win-lab through the plugin-bench gate (`expect/nib.json` there).
+  win-lab through the plugin-bench gate (`expect/nib.json` there): 9 passed,
+  0 failed, 1 skipped (Stability, on a still picture), 21 controls moved.
+  **Passes looked dead on the gate's carrier** and isn't: the carrier's edges
+  are hard straight lines one pass already traces in full. `nibtest --pipe` on
+  the carrier changes 151 pixels between 1 and 2 passes at the defaults and
+  132,706 at Threshold 0.8, so the expectation measures it there.
 - **Detect On: Alpha.** A black logo on transparency drew nothing on Luma: the
   premultiplied rgb is zero on both sides of its edge. Measured in Arena with a
   black disc: Luma 0 dark pixels, Alpha 1,856, all on the outline.
