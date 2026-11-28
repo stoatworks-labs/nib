@@ -156,11 +156,15 @@ scale's drawing decaying underneath it.
                              into both convolution passes and into the probe.
     source/Controls.{h,cpp}  0..1 host parameters to physical units; the enums.
     source/Presets.h         8 factory instruments, plain data, host-agnostic.
+    source/ArenaPresets.*    writes presets/arena/ into Resolume's Presets
+                             folder on first load. Vendored: see below.
+    presets/                 Resolume's own preset menu. See below.
     source/PassBuffer.*      FFGLFBO with tinsel's leak fix, three samplings.
     source/PluginEntry.cpp   the registration. See traps.
     source/Diag.*            a log file, for the shader that will not compile.
     tools/nibtest/           the offline harness (drives the real classes).
     tools/sweep.py           no control is silently dead.
+    tools/arena_presets_table.py  presets/arena.json from Presets.h.
     tools/verify.sh          all of it.
     demo/                    the browser demo. shaders.js is GENERATED from
                              Shaders.cpp; plugin.js is the page and its port.
@@ -170,15 +174,57 @@ Pass chain: copy → tone → tensor → tensorBlur×2 → **{ dog → lic → r
 × Passes** → threshold → stabilise → composite. The reinjection is skipped
 after the final iteration.
 
+## Detect On: Alpha, and why there is no "Luma or Alpha"
+
+Detect On's options are appended, never reordered: Resolume stores the
+element value, so a saved composition keeps meaning what it meant. Alpha
+(element 5, v0.1.6) reads the input's alpha, for artwork delivered with
+transparency. Luma already finds a LIGHT mark on nothing, because the input is
+premultiplied and its rgb is zero outside; a DARK mark is zero on both sides of
+its own edge and draws nothing. `nibtest --alpha` proves both, on a black and a
+white disc.
+
+tinsel and outrun also have "Luma or Alpha". It was tried here and dropped,
+in both forms: tinsel's `a * ( 0.35 + 0.65 * luma )` and "the clip over
+mid-grey" (`luma(rgb) + 0.5 * ( 1 - a )`). XDoG gates on contrast, and any
+blend that keeps a light and a dark mark both visible halves the step at the
+outline: both drew nothing on the black disc at the default Threshold, and the
+first also cut the ink on the opaque test card to a tenth.
+
+## Arena presets
+
+Resolume's own preset menu, separate from the Preset control and added in
+v0.1.6. `presets/arena.json` is generated from `source/Presets.h` by
+`tools/arena_presets_table.py`, so the eight factory rows are the same in both
+places and each Arena preset also sets the plugin's Preset choice to its name.
+Four more live in `presets/arena-extra.json`; a control an extra doesn't name
+is written at its default. The XML under `presets/arena/` is built from both by
+the stoatworks-backend `resolume-presets` kit (`arena_presets.py build .`),
+compiled in by `cmake/ArenaPresets.cmake`, and written into Resolume's Presets
+folder by `source/ArenaPresets.cpp` from the constructor. Those two files are
+vendored from the kit: change them there and `sync.sh`, never here.
+
+Presets leave alone what Presets.h leaves alone (Detect On, Mix), plus Arena's
+Opacity. After changing either JSON file: `tools/arena_presets_table.py`, then
+`arena_presets.py build .`; `verify.sh` checks both are current (set
+`ARENA_PRESETS_KIT` to the kit's path). In a running Arena,
+`arena_presets.py check .` proves every preset is listed and recalls exactly.
+Arena 7.29 honours the plugin's value events, so picking a factory preset from
+the Preset control holds: no "host restating itself" guard was needed (outrun
+has one), measured by setting three presets over REST and reading them back
+after three seconds.
+
 ## What has not been done
 
-- **Never loaded into Resolume.** Everything here is the offline harness.
+- **Loaded into Resolume only through REST and a VM.** v0.1.6 ran in Arena
+  7.29 on macOS (presets checked, Alpha measured) and through the
+  plugin-bench gate in Arena 7.27.1 on win-lab (llvmpipe). Never in a show,
+  never on a real Windows GPU.
 - **No OFX port.** The harness has had the fleet's frame pipe,
   `nibtest --pipe`/`--script`, since 2026-09-25 (no plugin change), and the
   project video was rendered with it over Resolume's bundled demo clips.
-- **Windows is built in CI and never run in a host.** Every release ships a
-  Windows installer and zip from CI; nothing has loaded either into Resolume.
-  There is no Linux build.
+- **Windows is built in CI**; the only host it has run in is win-lab's
+  software-rendered Arena. There is no Linux build.
 - Measured on an M4 Max only: 0.66 ms/frame at 720p, 1.51 at 1080p, 6.60 at
   4K. The 4K figure is 40% of a 60 fps frame and is the one to watch if the
   chain grows.

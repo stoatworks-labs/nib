@@ -198,9 +198,11 @@ step "Checks"
 # The flow measurement is the one that matters: it is the only thing standing
 # between "the tensor pass is worth its cost" as a claim and as a fact. The
 # preset sheet proves every instrument is alive and that no two are the same
-# picture.
+# picture. --alpha proves Alpha finds a dark logo on transparency, which Luma
+# cannot see, and that Luma still finds a light one.
 "$BUILD/nibtest" --flow
 "$BUILD/nibtest" --presets "$BUILD/presets-sheet.png"
+"$BUILD/nibtest" --alpha
 
 #---------------------------------------------------------------------------
 step "Pipe"
@@ -247,6 +249,21 @@ pipe_status=${PIPESTATUS[0]}
 echo "ok   a closed stdout (| head -c 1): exit 1"
 rm -f "$pipe_raw" "$pipe_many" "$pipe_cues"
 set -e
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# presets/arena.json is generated from source/Presets.h, and the XML CMake
+# compiles in is built from it by stoatworks-backend/resolume-presets. Both
+# must be current. The kit lives outside this repo, so a machine without the
+# backend checkout skips that half.
+python3 tools/arena_presets_table.py --check || fail "presets/arena.json is stale"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ -f "$KIT" ]]; then
+	python3 "$KIT" build . --check | tail -1 || fail "the preset XML is stale"
+else
+	echo "   skipped the XML: no preset kit at $KIT (set ARENA_PRESETS_KIT)"
+fi
 
 #---------------------------------------------------------------------------
 step "Dead controls"

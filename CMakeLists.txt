@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Nib
-    VERSION 0.1.5
+    VERSION 0.1.6
     LANGUAGES CXX
 )
 
@@ -68,12 +68,21 @@ add_library(nib_core OBJECT
     source/Shaders.cpp
     source/Nib.h
     source/Nib.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(nib_core PUBLIC source)
 target_link_libraries(nib_core PUBLIC ffgl::sdk)
 target_compile_definitions(nib_core PUBLIC NIB_VERSION="${PROJECT_VERSION}")
 set_target_properties(nib_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Resolume's own preset menu: the XML in presets/arena is compiled in and written
+# into Resolume's Presets folder the first time Arena or Avenue loads the plugin.
+# See source/ArenaPresets.h. In anything else -- nibtest, the demo -- it writes
+# nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(nib_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" NB01)
 
 # On Windows/Linux the SDK headers we include pull in <GL/glew.h>. The SDK links
 # GLEW privately, so consumers need it too for the include path (and for the

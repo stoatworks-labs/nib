@@ -76,7 +76,10 @@ macOS builds are signed and notarised and open normally. The Windows builds are 
 
 - **Detect On:** which channel carries the drawing. A red line on a blue
   field has enormous chroma contrast and almost no luminance contrast, so
-  Saturation isn't an exotic setting.
+  Saturation isn't an exotic setting. **Alpha** (new in v0.1.6) draws the
+  outline of artwork delivered with transparency, whatever colour it is:
+  Luma finds a light logo on nothing, but a dark one reads the same on both
+  sides of its own edge and draws nothing at all.
 - **Line:** Scale (how fine a drawing), Sharpness, Threshold, Falloff (wash
   to pen line), Weight (a heavier nib, dilated rather than blurred).
 - **Flow:** Flow (off is plain XDoG), Coherence (how far apart two edges may
@@ -89,23 +92,48 @@ macOS builds are signed and notarised and open normally. The Windows builds are 
 - **Ink:** ink and paper colour, or the clip itself as paper, dimmed or not,
   or nothing at all for an alpha layer.
 
-Eight factory instruments: Pen and Ink, Unguided (XDoG), Charcoal, Technical
-Pen, Alpha Ink, Overlay, Cyanotype, Woodcut.
+Eight factory instruments on the **Preset** control: Pen and Ink, Unguided
+(XDoG), Charcoal, Technical Pen, Alpha Ink, Overlay, Cyanotype, Woodcut.
+
+## Presets in Resolume's menu
+
+From v0.1.6 the eight are also in **Resolume's own preset menu**, the
+dropdown at the top of the effect's panel, with four more the Preset control
+doesn't have:
+
+- **Comic Line**: heavy black outlines over the clip itself, the one paper no
+  factory instrument uses.
+- **Chalkboard**: chalk-white strokes on a green-black board.
+- **Sepia Sketch**: brown ink on cream.
+- **Marker**: a broad, solid black line on white.
+
+There's nothing to install. The first time Arena or Avenue loads Nib, it
+writes them into `Documents/Resolume Arena/Presets/Video Effects/SW Nib/`
+before Resolume reads that folder, so they're there on the first launch.
+They're ordinary Resolume presets. They leave Detect On, Mix and Opacity
+alone, because those belong to your material and your composition. Nib only
+replaces a preset it wrote and you haven't changed: edit one and yours stays,
+and delete one and it stays gone. Delete the whole folder to get them all
+back. Set `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ## Status
 
-**v0.1.5, and still early days.** It's never been loaded into Resolume;
-everything here is verified through the offline harness, which drives the
-real plugin class headlessly. There's no OpenFX port. Since 2026-09-25 the
+**v0.1.6, and still early days.** v0.1.6 is the first release loaded into
+Resolume: Arena 7.29 on macOS, through its REST API, where all twelve presets
+recall exactly and Alpha was measured on a black disc over transparency, and
+Arena 7.27.1 on a Windows VM with software rendering. Before that, everything
+was verified through the offline harness, which drives the real plugin class
+headlessly. There's no OpenFX port. Since 2026-09-25 the
 harness has had the fleet's frame-piping mode, `nibtest --pipe`/`--script`, with
 no change to the plugin, and the video above was rendered with it over
 Resolume's bundled demo clips. It's only been measured on macOS (Apple
 Silicon): 0.66 ms/frame at 720p, 1.51 at 1080p, 6.60 at 4K. A Windows
-installer ships from CI, and nothing has run it in a host. The four point
+installer ships from CI. The four point
 releases since v0.1.1 are a Windows installer that no longer touches the
 system PATH, dependency maintenance, the name `SW Nib` in Resolume's browser
 (v0.1.4), and a log file that's actually written (v0.1.5): the logger was
-never initialised, so every line went straight in the bin.
+never initialised, so every line went straight in the bin. v0.1.6 adds
+Alpha to Detect On and the presets in Resolume's own menu.
 
 ## Browser demo
 
@@ -136,6 +164,7 @@ The offline harness renders the real plugin class headlessly:
     ./build/nibtest --out /tmp/frame.png       # the test card, drawn
     ./build/nibtest --flow                     # the measurement, in degrees
     ./build/nibtest --presets /tmp/p.png       # every preset, checked distinct
+    ./build/nibtest --alpha                    # a dark logo on transparency
     ./build/nibtest --bench                    # 720p through 4K
     python3 tools/sweep.py                     # no control is silently dead
     tools/verify.sh                            # all of it

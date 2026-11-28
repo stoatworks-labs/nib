@@ -843,6 +843,108 @@ int runPresetSheet( const std::string& path )
 }
 
 //---------------------------------------------------------------------------
+// --alpha. Artwork delivered with transparency.
+//
+// A black disc on nothing, premultiplied as Resolume hands an effect its
+// input. By luma that is zero on both sides of the disc's own edge, so Luma
+// must draw nothing -- the gap Alpha exists to close. Alpha must draw the
+// outline, and the ink must sit on it: within a few pixels of the disc's
+// radius, not scattered. A WHITE disc on nothing is the case Luma already
+// handles, and it must keep handling it. Paper is Transparent throughout, so
+// a pixel's alpha is its ink.
+//---------------------------------------------------------------------------
+int runAlphaCheck()
+{
+	constexpr int kW = 640, kH = 360;
+	constexpr double kRadius = 110.0;
+	const double cx = kW * 0.5, cy = kH * 0.5;
+
+	//Premultiplied: rgb is grey times alpha. Two pixels of anti-aliasing at
+	//the edge, as artwork has, rather than a hard step.
+	auto disc = [&]( double grey ) {
+		std::vector< unsigned char > image( static_cast< size_t >( kW ) * kH * 4, 0 );
+		for( int y = 0; y < kH; ++y )
+			for( int x = 0; x < kW; ++x )
+			{
+				const double r = std::hypot( x + 0.5 - cx, y + 0.5 - cy );
+				const double a = std::clamp( ( kRadius + 1.0 - r ) / 2.0, 0.0, 1.0 );
+				unsigned char* px = &image[ ( static_cast< size_t >( y ) * kW + x ) * 4 ];
+				px[ 0 ] = px[ 1 ] = px[ 2 ] = static_cast< unsigned char >( std::lround( grey * a * 255.0 ) );
+				px[ 3 ] = static_cast< unsigned char >( std::lround( a * 255.0 ) );
+			}
+		return image;
+	};
+
+	struct Result
+	{
+		int ink = 0;     //pixels with alpha above half
+		int onEdge = 0;  //of those, within 6 px of the disc's radius
+	};
+
+	auto render = [&]( Source source, const std::vector< unsigned char >& picture, Result& out ) -> bool
+	{
+		NibPlugin plugin;
+		plugin.SetFloatParameter( PT_SOURCE, static_cast< float >( source ) );
+		plugin.SetFloatParameter( PT_PAPER, static_cast< float >( Paper::Transparent ) );
+
+		Session session;
+		if( !session.begin( plugin, kW, kH ) )
+			return false;
+		glBindTexture( GL_TEXTURE_2D, session.sourceTexture );
+		glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, kW, kH, GL_RGBA, GL_UNSIGNED_BYTE, picture.data() );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+		if( !session.run( plugin, 10, 0.0f ) )
+			return false;
+		const std::vector< unsigned char > frame = session.readback();
+		for( int y = 0; y < kH; ++y )
+			for( int x = 0; x < kW; ++x )
+				if( frame[ ( static_cast< size_t >( y ) * kW + x ) * 4 + 3 ] > 127 )
+				{
+					++out.ink;
+					if( std::fabs( std::hypot( x + 0.5 - cx, y + 0.5 - cy ) - kRadius ) <= 6.0 )
+						++out.onEdge;
+				}
+
+		plugin.DeInitGL();
+		glDeleteTextures( 1, &session.sourceTexture );
+		glDeleteTextures( 1, &session.outputTexture );
+		glDeleteFramebuffers( 1, &session.outputFBO );
+		return true;
+	};
+
+	//The circumference, so a count reads as "how much of the outline". A
+	//pass needs at least that much ink -- a line a pixel or more wide all the
+	//way round -- and nearly all of it on the outline.
+	const double ring = 2.0 * 3.14159265358979 * kRadius;
+	auto outlined = [&]( const Result& r ) {
+		return r.ink >= ring && r.onEdge >= r.ink * 0.95;
+	};
+	auto share = [&]( const Result& r ) {
+		return r.ink > 0 ? 100.0 * r.onEdge / r.ink : 0.0;
+	};
+
+	const std::vector< unsigned char > black = disc( 0.0 ), white = disc( 1.0 );
+	Result lumaBlack, alphaBlack, lumaWhite, alphaWhite;
+	if( !render( Source::Luma, black, lumaBlack ) || !render( Source::Alpha, black, alphaBlack )
+	    || !render( Source::Luma, white, lumaWhite ) || !render( Source::Alpha, white, alphaWhite ) )
+		return 1;
+
+	int failures = 0;
+	auto report = [&]( bool ok, const char* what, const Result& r ) {
+		std::printf( "  %s  %s: %d ink pixels, %.1f%% within 6 px of the outline\n",
+		             ok ? "ok  " : "FAIL", what, r.ink, share( r ) );
+		failures += ok ? 0 : 1;
+	};
+	report( lumaBlack.ink < ring * 0.05, "Luma, black disc on nothing (must be ~none)", lumaBlack );
+	report( outlined( alphaBlack ), "Alpha, black disc on nothing", alphaBlack );
+	report( outlined( lumaWhite ), "Luma, white disc on nothing", lumaWhite );
+	report( outlined( alphaWhite ), "Alpha, white disc on nothing", alphaWhite );
+
+	std::printf( "%s\n", failures == 0 ? "alpha: all checks passed" : "alpha: FAILED" );
+	return failures == 0 ? 0 : 1;
+}
+
+//---------------------------------------------------------------------------
 // --pipe cue sheet: one 'frame Name Value' per line, the fleet's format.
 //---------------------------------------------------------------------------
 using Track = std::vector< std::pair< int, float > >;
@@ -1080,6 +1182,7 @@ int main( int argc, char** argv )
 	bool doList = false;
 	bool doFlow = false;
 	bool doBench = false;
+	bool doAlpha = false;
 	bool doPipe = false;
 	std::string scriptPath;
 	int failRender = -1;
@@ -1102,6 +1205,7 @@ int main( int argc, char** argv )
 				"  --list                print every parameter and its default, then exit\n"
 				"  --presets PATH        contact sheet of every preset, checked live and distinct\n"
 				"  --flow                measure the flow field against an analytic tangent\n"
+				"  --alpha               a dark logo on transparency: Alpha finds it, Luma cannot\n"
 				"  --bench               time a frame at 720p through 4K\n"
 				"  --pipe                raw RGBA frames on stdin, raw RGBA frames on stdout\n"
 				"  --script PATH         parameter cues for --pipe: 'frame Name Value'\n"
@@ -1127,6 +1231,8 @@ int main( int argc, char** argv )
 			doFlow = true;
 		else if( argument == "--bench" )
 			doBench = true;
+		else if( argument == "--alpha" )
+			doAlpha = true;
 		else if( argument == "--pipe" )
 			doPipe = true;
 		else if( argument == "--script" && hasNext )
@@ -1207,6 +1313,8 @@ int main( int argc, char** argv )
 	}
 	else if( doFlow )
 		result = runFlowCheck();
+	else if( doAlpha )
+		result = runAlphaCheck();
 	else if( !presetsPath.empty() )
 		result = runPresetSheet( presetsPath );
 	else if( doBench )

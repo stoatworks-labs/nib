@@ -1,0 +1,19 @@
+{
+  "SW Nib": [
+    { "name": "Comic Line",
+      "params": { "Paper": "Source", "Ink": 0.02, "Ink_Green": 0.02, "Ink_Blue": 0.03,
+                  "Scale": 0.5, "Sharpness": 0.97, "Falloff": 0.9, "Weight": 0.5 } },
+    { "name": "Chalkboard",
+      "params": { "Ink": 0.93, "Ink_Green": 0.93, "Ink_Blue": 0.88,
+                  "Paper Colour": 0.11, "Paper_Green": 0.17, "Paper_Blue": 0.14,
+                  "Scale": 0.5, "Sharpness": 0.92, "Falloff": 0.7, "Weight": 0.6 } },
+    { "name": "Sepia Sketch",
+      "params": { "Ink": 0.30, "Ink_Green": 0.17, "Ink_Blue": 0.07,
+                  "Paper Colour": 0.95, "Paper_Green": 0.89, "Paper_Blue": 0.76,
+                  "Scale": 0.45, "Falloff": 0.6, "Weight": 0.3 } },
+    { "name": "Marker",
+      "params": { "Ink": 0.03, "Ink_Green": 0.03, "Ink_Blue": 0.03,
+                  "Paper Colour": 0.98, "Paper_Green": 0.98, "Paper_Blue": 0.97,
+                  "Scale": 0.7, "Sharpness": 0.98, "Falloff": 0.9, "Weight": 1.0 } }
+  ]
+}

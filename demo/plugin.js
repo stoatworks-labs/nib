@@ -89,7 +89,7 @@ const tapsFor = (sigma) => Math.min(kMaxTaps, Math.max(1, Math.ceil(f(sigma * 3.
 // panel (see the header).
 //===========================================================================
 
-const SOURCE_NAMES = ['Luma', 'Red', 'Green', 'Blue', 'Saturation'];
+const SOURCE_NAMES = ['Luma', 'Red', 'Green', 'Blue', 'Saturation', 'Alpha'];
 const PAPER_NAMES = ['Paper Colour', 'Source', 'Dimmed Source', 'Transparent'];
 const PASSES_NAMES = ['1', '2', '3'];
 
@@ -100,7 +100,7 @@ const PARAMS = [
   {
     id: 'source', name: 'Detect On', type: 'option', default: 0, group: 'Source',
     elements: SOURCE_NAMES,
-    hint: 'Which channel carries the drawing. A red line on a blue field has enormous chroma contrast and almost no luminance contrast, so Saturation is not an exotic setting.',
+    hint: 'Which channel carries the drawing. A red line on a blue field has enormous chroma contrast and almost no luminance contrast, so Saturation is not an exotic setting. Alpha is for artwork with transparency, a dark logo especially, which Luma cannot see against nothing; on a picture with no transparency, Alpha finds nothing to draw.',
   },
 
   //---- Line -----------------------------------------------------------------

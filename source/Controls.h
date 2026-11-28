@@ -93,6 +93,7 @@ enum class Source
 	Green,
 	Blue,
 	Saturation, ///< For material whose subject is separated by colour, not tone.
+	Alpha,      ///< The alpha channel: artwork delivered with transparency.
 
 	Count
 };

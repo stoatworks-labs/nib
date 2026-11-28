@@ -52,7 +52,7 @@ void main()
 const char* const kToneShader = R"(#version 410 core
 
 uniform sampler2D CopyTexture;
-uniform float SourceMode;  //0 luma, 1 R, 2 G, 3 B, 4 saturation
+uniform float SourceMode;  //0 luma, 1 R, 2 G, 3 B, 4 saturation, 5 alpha
 
 in vec2 uv;
 out vec4 fragColor;
@@ -80,6 +80,18 @@ void main()
 		float high = max( rgb.r, max( rgb.g, rgb.b ) );
 		float low  = min( rgb.r, min( rgb.g, rgb.b ) );
 		value = high > 0.0 ? ( high - low ) / high : 0.0;
+	}
+	else if( mode == 5 )
+	{
+		//The outline of artwork delivered with transparency, whatever colour
+		//it is. Luma already finds a light mark on nothing (its premultiplied
+		//rgb is bright inside and zero outside), but a dark one is zero on
+		//both sides of its own edge and draws nothing. No "Luma or Alpha"
+		//blend, as tinsel and outrun have: XDoG gates on contrast, and
+		//either blend that keeps a light AND a dark mark visible halves the
+		//step at the outline, which drew nothing at the default Threshold
+		//(nibtest --alpha measured both).
+		value = c.a;
 	}
 	else
 		value = dot( rgb, vec3( 0.2126, 0.7152, 0.0722 ) );

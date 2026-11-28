@@ -1,5 +1,7 @@
 #include "Nib.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "Presets.h"
 
@@ -27,7 +29,9 @@ std::string glStringOrUnknown( GLenum name )
 	return value ? reinterpret_cast< const char* >( value ) : "unknown";
 }
 
-const char* const kSourceNames[] = { "Luma", "Red", "Green", "Blue", "Saturation" };
+//Appended, never reordered: Resolume stores the element value, so a saved
+//composition keeps meaning what it meant.
+const char* const kSourceNames[] = { "Luma", "Red", "Green", "Blue", "Saturation", "Alpha" };
 const char* const kPaperNames[]  = { "Paper Colour", "Source", "Dimmed Source", "Transparent" };
 const char* const kPassesNames[] = { "1", "2", "3" };
 
@@ -182,6 +186,7 @@ NibPlugin::NibPlugin()
 	//every diag:: call in this file is dropped by the g_ready guard in write(),
 	//taking the shader-compile error that names the failing pass with it.
 	diag::init();
+	stoatworks::arena_presets::installBundled( &diag::info );
 }
 
 //---------------------------------------------------------------------------
